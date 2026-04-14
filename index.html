@@ -3,258 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>오버워치 커스텀 타로 리딩</title>
-    <style>
-        :root {
-            --ow-orange: #f99e1a;
-            --ow-blue: #405275;
-            --ow-white: #ffffff;
-            --ow-dark: #212121;
-        }
-
-        body {
-            background-color: var(--ow-dark);
-            color: var(--ow-white);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            margin: 0;
-        }
-
-        h1 { color: var(--ow-orange); text-transform: uppercase; letter-spacing: 2px; }
-
-        .setup-section {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            width: 100%;
-            max-width: 600px;
-        }
-
-        input, textarea {
-            width: 100%;
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 5px;
-            border: none;
-            box-sizing: border-box;
-        }
-
-        button {
-            background-color: var(--ow-orange);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            font-weight: bold;
-            cursor: pointer;
-            border-radius: 5px;
-            transition: 0.3s;
-        }
-
-        button:hover { background-color: #ffb84d; }
-
-        .card-container {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-top: 30px;
-        }
-
-        .card {
-            width: 120px;
-            height: 200px;
-            perspective: 1000px;
-            cursor: pointer;
-        }
-
-        .card-inner {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            text-align: center;
-            transition: transform 0.6s;
-            transform-style: preserve-3d;
-        }
-
-        .card.flipped .card-inner {
-            transform: rotateY(180deg);
-        }
-
-        .card-front, .card-back {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            backface-visibility: hidden;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 2px solid var(--ow-orange);
-        }
-
-        .card-back {
-            background: linear-gradient(45deg, var(--ow-blue), #1a1a1a);
-            color: var(--ow-orange);
-            font-size: 40px;
-            font-weight: bold;
-        }
-
-        .card-front {
-            background-color: white;
-            color: black;
-            transform: rotateY(180deg);
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .card-front img {
-            width: 100%;
-            height: 70%;
-            object-fit: cover;
-        }
-
-        .card-front .name {
-            font-weight: bold;
-            padding: 5px;
-            font-size: 14px;
-        }
-
-        #result-display {
-            margin-top: 40px;
-            text-align: center;
-            max-width: 500px;
-            display: none;
-        }
-
-        #result-display h2 { color: var(--ow-orange); }
-    </style>
+    <title>오버워치 타로 점술소</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-    <h1>Overwatch Tarot Reading</h1>
-
-    <!-- 1. 설정 섹션: 질문과 카드 정보 입력 -->
-    <div class="setup-section" id="setup">
-        <h3>1. 질문을 입력하세요</h3>
-        <input type="text" id="question" placeholder="예: 오늘 경쟁전 승률은 어떨까요?">
+    <div class="container">
+        <h1>오버워치 타로 점술소</h1>
         
-        <h3>2. 카드 7장의 이름을 정해주세요 (이미지 URL은 선택)</h3>
-        <div id="card-inputs">
-            <!-- JS로 입력칸 7개 생성 -->
+        <div class="input-section">
+            <textarea id="user-worry" placeholder="당신의 고민을 적어주세요... (예: 내일 면접 잘 볼 수 있을까요?)"></textarea>
+            <button id="spread-btn">카드 펼치기</button>
         </div>
-        <button onclick="startReading()">리딩 시작하기</button>
+
+        <div id="card-container" class="card-container">
+            <!-- 카드가 자바스크립트로 생성됩니다 -->
+        </div>
+
+        <div id="result-section" class="result-section hidden">
+            <h2 id="card-name">카드 이름</h2>
+            <div id="ai-loading" class="hidden">AI가 운명을 읽는 중...</div>
+            <p id="ai-response"></p>
+            <button onclick="location.reload()">다시 점치기</button>
+        </div>
     </div>
 
-    <!-- 2. 카드 선택 섹션 -->
-    <div id="reading-area" style="display:none; text-align:center;">
-        <h2 id="display-question"></h2>
-        <p>카드를 한 장 선택하세요.</p>
-        <div class="card-container" id="card-deck"></div>
-    </div>
-
-    <!-- 3. 결과 창 -->
-    <div id="result-display">
-        <hr>
-        <h2>결과 분석</h2>
-        <p id="selected-card-name" style="font-size: 24px; font-weight: bold;"></p>
-        <p id="interpretation">당신의 운명은 오버워치의 영웅들과 함께합니다...</p>
-        <button onclick="location.reload()">다시 하기</button>
-    </div>
-
-    <script>
-        // 초기 카드 입력란 생성
-        const cardInputsDiv = document.getElementById('card-inputs');
-        for (let i = 1; i <= 7; i++) {
-            cardInputsDiv.innerHTML += `
-                <div style="display:flex; gap:5px;">
-                    <input type="text" id="name-${i}" placeholder="카드 ${i} 이름 (예: 트레이서)">
-                    <input type="text" id="img-${i}" placeholder="이미지 주소(선택)">
-                </div>
-            `;
-        }
-
-        let cards = [];
-
-        function startReading() {
-            const question = document.getElementById('question').value;
-            if (!question) {
-                alert("질문을 입력해주세요!");
-                return;
-            }
-
-            // 카드 데이터 수집
-            cards = [];
-            for (let i = 1; i <= 7; i++) {
-                cards.push({
-                    name: document.getElementById(`name-${i}`).value || `카드 ${i}`,
-                    image: document.getElementById(`img-${i}`).value || 'https://via.placeholder.com/120x150?text=OW'
-                });
-            }
-
-            // 화면 전환
-            document.getElementById('setup').style.display = 'none';
-            document.getElementById('reading-area').style.display = 'block';
-            document.getElementById('display-question').innerText = `질문: ${question}`;
-
-            renderDeck();
-        }
-
-        function renderDeck() {
-            const deck = document.getElementById('card-deck');
-            // 셔플
-            const shuffled = [...cards].sort(() => Math.random() - 0.5);
-
-            shuffled.forEach((cardData, index) => {
-                const cardEl = document.createElement('div');
-                cardEl.className = 'card';
-                cardEl.innerHTML = `
-                    <div class="card-inner">
-                        <div class="card-back">?</div>
-                        <div class="card-front">
-                            <img src="${cardData.image}" alt="${cardData.name}">
-                            <div class="name">${cardData.name}</div>
-                        </div>
-                    </div>
-                `;
-                cardEl.onclick = function() {
-                    if (!this.classList.contains('flipped')) {
-                        revealCard(this, cardData);
-                    }
-                };
-                deck.appendChild(cardEl);
-            });
-        }
-
-        function revealCard(element, data) {
-            // 모든 카드 클릭 방지
-            const allCards = document.querySelectorAll('.card');
-            allCards.forEach(c => c.style.pointerEvents = 'none');
-
-            element.classList.add('flipped');
-
-            // 결과 표시
-            setTimeout(() => {
-                document.getElementById('result-display').style.display = 'block';
-                document.getElementById('selected-card-name').innerText = `뽑은 카드: [${data.name}]`;
-                
-                // 간단한 오버워치풍 해석 문구 (랜덤)
-                const interpretations = [
-                    "팀의 승리를 이끌 영웅의 기운이 느껴집니다!",
-                    "지금은 재정비가 필요한 시점입니다. 힐러를 찾아보세요.",
-                    "강력한 궁극기가 차오르고 있습니다. 기회를 잡으세요!",
-                    "적의 기습에 주의하세요. 뒤를 조심해야 합니다.",
-                    "거점을 점령할 최적의 타이밍입니다. 전진하세요!",
-                    "임무 실패의 기운이 감도니, 전략을 수정해야 할 수도 있습니다.",
-                    "당신이 바로 이 판의 POTG(최고의 플레이) 후보입니다!"
-                ];
-                const randomMsg = interpretations[Math.floor(Math.random() * interpretations.length)];
-                document.getElementById('interpretation').innerText = randomMsg;
-            }, 600);
-        }
-    </script>
+    <script src="script.js"></script>
 </body>
 </html>
